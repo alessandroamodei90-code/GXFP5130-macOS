@@ -1,12 +1,16 @@
 <p align="center"><img src="app/Icona/icona-1024.png" width="160" alt="Impronta icon"></p>
 
-# Impronta – fingerprint reader on macOS (Goodix GXFP5130)
+# GXFP5130-macOS – Goodix fingerprint reader on macOS (Hackintosh)
 
-The MateBook D16 2024 has a Goodix **GXFP5130** fingerprint sensor in the power button. This folder makes it work on
+The MateBook D16 2024 has a Goodix **GXFP5130** fingerprint sensor in the power button. This project makes it work on
 macOS Tahoe for **`sudo`** and for **unlocking the lock screen**, plus a small app to manage it.
 
 It is **not Touch ID**: there is no Secure Enclave, so Apple Pay, keychain Touch ID prompts and the login window after
 a restart still need the password. The password always keeps working.
+
+**Tested on:** Huawei MateBook D16 2024 (MCLF-XX, i5-12450H), macOS 26 Tahoe, OpenCore – the full EFI is in
+[Hackintosh-Tahoe-Matebook-D16-2024](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024). Other laptops with the GXFP5130 behind the EC mailbox (other Huawei/Honor
+Intel models) may work with an adapted SSDT, but they are untested: reports are welcome in the Issues.
 
 Italian version: [README.it.md](README.it.md). Script and folder names are in Italian.
 

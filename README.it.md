@@ -1,12 +1,16 @@
 <p align="center"><img src="app/Icona/icona-1024.png" width="160" alt="Icona di Impronta"></p>
 
-# Impronta – lettore d'impronte su macOS (Goodix GXFP5130)
+# GXFP5130-macOS – lettore d'impronte Goodix su macOS (Hackintosh)
 
-Il MateBook D16 2024 ha un sensore d'impronte Goodix **GXFP5130** nel tasto di accensione. Questa cartella lo fa
+Il MateBook D16 2024 ha un sensore d'impronte Goodix **GXFP5130** nel tasto di accensione. Questo progetto lo fa
 funzionare su macOS Tahoe per **`sudo`** e per **sbloccare la schermata di blocco**, con una piccola app per gestirlo.
 
 **Non è Touch ID**: manca il Secure Enclave, quindi Apple Pay, le richieste Touch ID del portachiavi e il login dopo
 un riavvio chiedono sempre la password. La password funziona sempre.
+
+**Provato su:** Huawei MateBook D16 2024 (MCLF-XX, i5-12450H), macOS 26 Tahoe, OpenCore – la EFI completa è in
+[Hackintosh-Tahoe-Matebook-D16-2024](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024). Altri portatili con il GXFP5130 dietro la casella dell'EC (altri modelli
+Huawei/Honor Intel) potrebbero funzionare adattando l'SSDT, ma non sono provati: segnalazioni benvenute nelle Issue.
 
 English version: [README.md](README.md).
 
