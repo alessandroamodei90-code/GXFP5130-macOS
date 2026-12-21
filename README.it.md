@@ -12,6 +12,9 @@ un riavvio chiedono sempre la password. La password funziona sempre.
 [Hackintosh-Tahoe-Matebook-D16-2024](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024). Altri portatili con il GXFP5130 dietro la casella dell'EC (altri modelli
 Huawei/Honor Intel) potrebbero funzionare adattando l'SSDT, ma non sono provati: segnalazioni benvenute nelle Issue.
 
+**Download:** `GXFP5130.kext` e `SSDT-GXFP.aml` già compilati sono nelle [Releases](../../releases/latest); la parte
+in userspace (servizio, PAM, agente, app) si compila sul Mac con gli script qui sotto.
+
 English version: [README.md](README.md).
 
 ## Come funziona

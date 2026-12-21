@@ -12,6 +12,9 @@ a restart still need the password. The password always keeps working.
 [Hackintosh-Tahoe-Matebook-D16-2024](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024). Other laptops with the GXFP5130 behind the EC mailbox (other Huawei/Honor
 Intel models) may work with an adapted SSDT, but they are untested: reports are welcome in the Issues.
 
+**Download:** the compiled `GXFP5130.kext` and `SSDT-GXFP.aml` are in [Releases](../../releases/latest); the
+userspace part (daemon, PAM, agent, app) is built on your Mac with the scripts below.
+
 Italian version: [README.it.md](README.it.md). Script and folder names are in Italian.
 
 ## How it works
