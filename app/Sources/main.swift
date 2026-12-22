@@ -261,8 +261,8 @@ struct FoglioRegistra: View {
             SecureField("Password di login", text: $pw).onSubmit(inizia)
             HStack {
                 Spacer()
-                Button("Annulla") { chiudi() }.keyboardShortcut(.cancelAction)
-                Button("Inizia", action: inizia).keyboardShortcut(.defaultAction).disabled(pw.isEmpty)
+                Button("Annulla") { chiudi() }.keyboardShortcut(.cancelAction).glassButton()
+                Button("Inizia", action: inizia).keyboardShortcut(.defaultAction).glassProminentButton().disabled(pw.isEmpty)
             }
         }
     }
@@ -281,7 +281,7 @@ struct FoglioRegistra: View {
             ProgressView(value: Double(max(reg.passo - 1, 0)), total: Double(reg.totale))
             Text("Pressione \(max(reg.passo, 1)) di \(reg.totale)").font(.callout).foregroundStyle(.secondary)
             if !reg.nota.isEmpty { Text(reg.nota).font(.callout).foregroundStyle(.secondary) }
-            HStack { Spacer(); Button("Annulla") { reg.annulla() }.keyboardShortcut(.cancelAction) }
+            HStack { Spacer(); Button("Annulla") { reg.annulla() }.keyboardShortcut(.cancelAction).glassButton() }
         }.frame(maxWidth: .infinity)
     }
 
@@ -292,7 +292,7 @@ struct FoglioRegistra: View {
             Text(reg.fase == .finita ? "\(nomeBello(nome).capitalized) registrato" : "Registrazione non riuscita")
                 .font(.title3.bold())
             if reg.fase == .errore { Text(reg.esito).foregroundStyle(.secondary).multilineTextAlignment(.center) }
-            HStack { Spacer(); Button("Chiudi") { fatto(); chiudi() }.keyboardShortcut(.defaultAction) }
+            HStack { Spacer(); Button("Chiudi") { fatto(); chiudi() }.keyboardShortcut(.defaultAction).glassProminentButton() }
         }.frame(maxWidth: .infinity)
     }
 
@@ -313,14 +313,14 @@ struct FoglioElimina: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Eliminare \(nomeBello(nome))?").font(.headline)
-            Text("Vengono cancellate la sua registrazione e le sue immagini. Gli altri dita restano.")
+            Text("Vengono cancellate la sua registrazione e le sue immagini. Le altre dita restano.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             SecureField("Password di login", text: $pw).onSubmit(elimina)
             HStack {
                 if lavoro { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("Annulla") { chiudi() }.keyboardShortcut(.cancelAction)
-                Button("Elimina", role: .destructive, action: elimina).disabled(pw.isEmpty || lavoro)
+                Button("Annulla") { chiudi() }.keyboardShortcut(.cancelAction).glassButton()
+                Button("Elimina", role: .destructive, action: elimina).glassButton().disabled(pw.isEmpty || lavoro)
             }
         }.padding(20).frame(width: 360)
     }
@@ -374,18 +374,17 @@ struct Vista: View {
                     Text("Lettore Goodix nel tasto di accensione").foregroundStyle(.secondary)
                 }
             }
-            GroupBox {
-                VStack(spacing: 8) {
+            VStack(spacing: 10) {
                     Riga(titolo: "Lettore", ok: s.lettore, dettaglio: s.lettore ? "pronto" : "kext non caricato")
                     Riga(titolo: "Servizio", ok: s.servizio, dettaglio: s.servizio ? "attivo" : "fermo")
                     Riga(titolo: "sudo con il dito", ok: s.sudo, dettaglio: s.sudo ? "attivo" : "spento")
                     Riga(titolo: "Sblocco schermo", ok: s.sblocco && s.password && s.accessibilita,
                          dettaglio: !s.sblocco ? "spento" : !s.password ? "manca la password"
                             : !s.accessibilita ? "manca il permesso Accessibilità" : "attivo")
-                }.padding(4)
-            }
-            GroupBox {
-                VStack(alignment: .leading, spacing: 6) {
+            }.padding(14).glassCard()
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Dita registrate").font(.headline)
+                VStack(alignment: .leading, spacing: 8) {
                     if dita.isEmpty {
                         Text("Nessun dito nell'elenco").foregroundStyle(.secondary)
                     }
@@ -399,9 +398,9 @@ struct Vista: View {
                                 .disabled(dita.count == 1)
                         }
                     }
-                    Button("Registra un dito…") { registra = true }.padding(.top, 2)
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
-            } label: { Text("Dita registrate") }
+                    Button("Registra un dito…", systemImage: "plus") { registra = true }.glassButton().padding(.top, 4)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }.padding(14).glassCard()
             if !s.ultima.isEmpty {
                 Text("Ultimo uso: \(s.ultima)").font(.callout).foregroundStyle(.secondary)
             }
@@ -412,15 +411,16 @@ struct Vista: View {
             HStack {
                 Button("Registro…") {
                     NSWorkspace.shared.open(URL(fileURLWithPath: "/var/log/gxfpd.log"))
-                }
+                }.glassButton()
                 Spacer()
                 Button("Aggiorna password di sblocco…") { pw = ""; foglio = true }
-                    .keyboardShortcut(.defaultAction)
+                    .keyboardShortcut(.defaultAction).glassProminentButton()
                     .disabled(!s.sblocco)
             }
         }
-        .padding(20)
+        .padding(.horizontal, 20).padding(.bottom, 20).padding(.top, 8)
         .frame(width: 440)
+        .background(WindowGlass().ignoresSafeArea())
         .onReceive(timer) { _ in s = Stato.leggi(); dita = ditaRegistrate() }
         .sheet(isPresented: $foglio) { foglioPassword }
         .sheet(isPresented: $registra) {
@@ -444,8 +444,8 @@ struct Vista: View {
             HStack {
                 if lavoro { ProgressView().controlSize(.small) }
                 Spacer()
-                Button("Annulla") { pw = ""; foglio = false }.keyboardShortcut(.cancelAction)
-                Button("Salva", action: salva).keyboardShortcut(.defaultAction).disabled(pw.isEmpty || lavoro)
+                Button("Annulla") { pw = ""; foglio = false }.keyboardShortcut(.cancelAction).glassButton()
+                Button("Salva", action: salva).keyboardShortcut(.defaultAction).glassProminentButton().disabled(pw.isEmpty || lavoro)
             }
         }
         .padding(20).frame(width: 380)
@@ -472,6 +472,7 @@ struct Vista: View {
 struct ImprontaApp: App {
     var body: some Scene {
         WindowGroup("Impronta") { Vista() }
+            .windowStyle(.hiddenTitleBar)
             .windowResizability(.contentSize)
     }
 }

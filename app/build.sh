@@ -17,8 +17,8 @@ cat > "$A/Contents/Info.plist" <<P
 <key>CFBundleExecutable</key><string>Impronta</string>
 <key>CFBundleIconFile</key><string>Impronta</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.1</string>
+<key>CFBundleVersion</key><string>2</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>CFBundleDevelopmentRegion</key><string>it</string>
 <key>NSAppleEventsUsageDescription</key><string>Serve per salvare la password di sblocco con i permessi di amministratore.</string>
