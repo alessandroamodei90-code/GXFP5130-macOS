@@ -1,6 +1,6 @@
 // Icona di Impronta in stile macOS (Tahoe): fondo verde acqua a tutto quadrato (la forma la mette il
 // sistema) e impronta bianca con ombra e riflesso. Disegnata in vettoriale: va bene a qualsiasi risoluzione.
-// Uso: swift crea-icona.swift <cartella>  ->  Impronta.iconset (16…1024), icona-1024.png, icona-2048.png
+// Uso: swift crea-icona.swift <cartella>  ->  Impronta.iconset (16…1024), icona-2048.png (icona-1024.png viene da Impronta.icon)
 import AppKit
 
 let out = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ".")
@@ -101,7 +101,6 @@ for (base, scales) in [(16, [1, 2]), (32, [1, 2]), (128, [1, 2]), (256, [1, 2]),
         try! draw(base * k).write(to: iconset.appendingPathComponent(name))
     }
 }
-try! draw(1024).write(to: out.appendingPathComponent("icona-1024.png"))
 for px in [16, 32, 64, 128] { try! draw(px).write(to: out.appendingPathComponent("prova-\(px).png")) }
 try! draw(2048).write(to: out.appendingPathComponent("icona-2048.png"))
 print("Iconset creato in \(iconset.path)")

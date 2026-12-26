@@ -33,7 +33,7 @@ tasto di accensione ── casella eSPI dell'EC ── GXFP5130.kext ── serv
 | `gxfp_fp` | `match/` | Registrazione / verifica e **servizio** (`gxfp_fp daemon`, LaunchDaemon `local.gxfpd`). Confronto FAST/BRIEF/RANSAC "sigfm" di MateBookFP. Impara dalle pressioni riconosciute bene (fino a 24 viste in più per dito) |
 | `pam_gxfp.so` | `pam/` | Modulo `auth sufficient` in `/etc/pam.d/sudo_local`: 3 pressioni o 10 secondi, poi la password. Saltato via SSH |
 | `gxfp-agent` | `agent/` | LaunchAgent: sulla schermata di blocco, dopo il riconoscimento, scrive la password di login salvata nel **portachiavi di Sistema** (solo root). Serve il permesso Accessibilità |
-| `Impronta.app` | `app/` | Stato di lettore/servizio/sudo/sblocco, aggiornamento della password salvata, aggiunta e rimozione dita (30 pressioni guidate) |
+| `Impronta.app` | `app/` | Stato di lettore/servizio/sudo/sblocco, aggiornamento della password salvata, aggiunta e rimozione dita (30 pressioni guidate). Due azioni per Comandi Rapidi, di sola lettura: stato del lettore ed elenco delle dita registrate |
 | `gxfpctl` | `tools/` | Diagnosi a basso livello (info del kext, lettura casella, IRQ, comando versione) |
 
 ## Installazione
@@ -53,7 +53,10 @@ tasto di accensione ── casella eSPI dell'EC ── GXFP5130.kext ── serv
 4. **sudo**: `sudo ./installa-sudo.sh` (servizio + PAM; `disinstalla` toglie tutto).
 5. **Schermata di blocco**: `sudo ./sblocco.sh attiva`, poi consenti `/usr/local/bin/gxfp-agent` in
    Impostazioni di Sistema > Privacy e sicurezza > Accessibilità (`disattiva` lo toglie insieme alla password salvata).
-6. **App**: `app/build.sh` compila `Impronta.app` e la sposta in Applicazioni.
+6. **App**: `app/build.sh` compila `Impronta.app` e la sposta in Applicazioni. Con Xcode completo ha anche l'icona a livelli
+   di macOS 26 e le azioni per Comandi Rapidi; macOS le esegue solo se l'app è firmata con un certificato "Apple
+   Development" (Apple ID gratuito, vedi il [README di SogliaBatteria](https://github.com/alessandroamodei90-code/SogliaBatteria/blob/main/README.it.md#comandi-rapidi-siri-e-spotlight)).
+   Password salvata, registrazione ed eliminazione delle dita non sono disponibili da Comandi Rapidi, per scelta.
 
 Impronte registrate, immagini e chiave restano in `/var/db/gxfp` (root, 0700) e non entrano mai nel repo
 (vedi `.gitignore`).

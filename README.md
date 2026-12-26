@@ -33,7 +33,7 @@ power button ── EC eSPI mailbox ── GXFP5130.kext ── gxfp_fp daemon (
 | `gxfp_fp` | `match/` | Enroll / verify tool and the **daemon** (`gxfp_fp daemon`, LaunchDaemon `local.gxfpd`). Matching: FAST/BRIEF/RANSAC "sigfm" from MateBookFP. Learns clear matches (up to 24 extra views per finger) |
 | `pam_gxfp.so` | `pam/` | `auth sufficient` module in `/etc/pam.d/sudo_local`: 3 presses or 10 s, then the password. Skipped over SSH |
 | `gxfp-agent` | `agent/` | LaunchAgent: on the lock screen, after a match, types the login password stored in the **System keychain** (root only). Needs Accessibility permission |
-| `Impronta.app` | `app/` | Status of reader/daemon/sudo/unlock, update the stored password, add or remove fingers (30 guided presses) |
+| `Impronta.app` | `app/` | Status of reader/daemon/sudo/unlock, update the stored password, add or remove fingers (30 guided presses). Two read-only Shortcuts actions: reader status and list of enrolled fingers |
 | `gxfpctl` | `tools/` | Low-level diagnostics (kext info, mailbox peek, IRQ, version command) |
 
 ## Install
@@ -53,7 +53,10 @@ power button ── EC eSPI mailbox ── GXFP5130.kext ── gxfp_fp daemon (
 4. **sudo**: `sudo ./installa-sudo.sh` (daemon + PAM; `disinstalla` removes everything).
 5. **Lock screen**: `sudo ./sblocco.sh attiva`, then allow `/usr/local/bin/gxfp-agent` in
    System Settings > Privacy & Security > Accessibility (`disattiva` removes it and the stored password).
-6. **App**: `app/build.sh` builds `Impronta.app` and moves it to /Applications.
+6. **App**: `app/build.sh` builds `Impronta.app` and moves it to /Applications. With the full Xcode it also gets the
+   layered macOS 26 icon and the Shortcuts actions; macOS runs those only if the app is signed with an "Apple Development"
+   certificate (free Apple ID, see the [SogliaBatteria README](https://github.com/alessandroamodei90-code/SogliaBatteria#shortcuts-siri-and-spotlight)). The stored password,
+   enrolling and deleting are deliberately not available from Shortcuts.
 
 Fingerprint templates, raw images and the key stay in `/var/db/gxfp` (root, 0700) and are never part of the repo
 (see `.gitignore`).
