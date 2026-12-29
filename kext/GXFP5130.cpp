@@ -87,6 +87,10 @@ bool GXFP5130::start(IOService *provider) {
         (unsigned long long)phys, gpioOk ? "si" : "NO",
         irq, wd, rd, writesAllowed ? "PERMESSE" : "bloccate");
 
+    // XNU installa le due azioni quando start() ritorna true. Senza richiesta del servizio non fanno niente.
+    setProperty("IOPlatformSleepAction", 0x100ULL, 32);
+    setProperty("IOPlatformWakeAction", 0x4000ULL, 32);
+
     PMinit();
     provider->joinPMtree(this);
     registerPowerDriver(this, gPowerStates, 2);
@@ -97,6 +101,14 @@ bool GXFP5130::start(IOService *provider) {
 
 void GXFP5130::stop(IOService *provider) {
     if (lock) IOLockLock(lock);
+    touchWanted = false;
+    if (gpioCtl) {
+        tocco::disarm(pin);
+        gpioCtl->unregisterInterrupt(tocco::kGpioPin);
+        OSSafeReleaseNULL(gpioCtl);
+    }
+    pin.b = nullptr;
+    OSSafeReleaseNULL(pinMap);
     if (writesAllowed && gpioOk) {
         gpioSetWriteDone(0);
         gpioSetReadDone(0);
@@ -196,6 +208,101 @@ IOReturn GXFP5130::waitIrq(UInt32 level, UInt32 timeoutMs, uint64_t *got, uint64
     return v == level ? kIOReturnSuccess : kIOReturnTimeout;
 }
 
+// ---------------------------------------------------------------- risveglio col tocco
+// Il pin del lettore e il trackpad passano dallo stesso interrupt (GPI0, linea 14), che
+// DeepIdleInputWake riapre durante il sonno; e' lui a chiedere l'accensione completa quando
+// quella linea ha svegliato il Mac. Qui basta accendere il pin prima dell'halt e spegnerlo dopo.
+
+IOReturn GXFP5130::prepareTouch() {
+    if (gpioCtl) return kIOReturnSuccess;
+    IOService *g = nullptr;
+    if (OSDictionary *m = serviceMatching("VoodooGPIO")) {
+        if (OSIterator *it = getMatchingServices(m)) {
+            g = OSDynamicCast(IOService, it->getNextObject());
+            if (g) g->retain();
+            it->release();
+        }
+        m->release();
+    }
+    if (!g) return kIOReturnNoDevice;
+
+    IOReturn r = kIOReturnUnsupported;
+    if (!pinMap) {
+        IOService *p = g->getProvider();
+        IOMemoryMap *mm = p ? p->mapDeviceMemoryWithIndex(0, kIOMapInhibitCache) : nullptr;
+        if (mm && mm->getPhysicalAddress() == tocco::kGpioPhys && mm->getLength() >= tocco::kRegsLen) {
+            pinMap = mm;
+            pin.b = reinterpret_cast<volatile UInt32 *>(mm->getVirtualAddress());
+        } else {
+            OSSafeReleaseNULL(mm);
+        }
+    }
+    touchCheck = pin.b ? tocco::check(pin) : tocco::BadController;
+    if (touchCheck == tocco::Ok) {
+        // Il gestore serve da freno: se il pin scatta a Mac sveglio, si spegne da solo.
+        tocco::disarm(pin);
+        r = g->registerInterrupt(tocco::kGpioPin, this, &GXFP5130::touchIrq, nullptr);
+    }
+    if (r != kIOReturnSuccess) {
+        g->release();
+        return r;
+    }
+    gpioCtl = g;
+    LOG("risveglio col tocco pronto: pin %u, padcfg0 %#x, hostown %#x", tocco::kGpioPin,
+        pin.rd(tocco::kPadCfg0), pin.rd(tocco::kHostOwn));
+    return kIOReturnSuccess;
+}
+
+// Contesto di interrupt: solo registri. VoodooGPIO azzera lo stato subito dopo.
+void GXFP5130::touchIrq(OSObject *me, void *, IOService *, int) {
+    GXFP5130 *s = static_cast<GXFP5130 *>(me);
+    if (!s->pin.b) return;
+    tocco::disarm(s->pin);
+    s->touchIrqs = s->touchIrqs + 1;
+}
+
+IOReturn GXFP5130::setTouchWake(bool on, uint64_t *check) {
+    IOReturn r = kIOReturnSuccess;
+    if (on) {
+        r = prepareTouch();
+        touchWanted = r == kIOReturnSuccess;
+    } else {
+        touchWanted = false;
+        if (pin.b) tocco::disarm(pin);
+    }
+    *check = touchCheck;
+    return r;
+}
+
+void GXFP5130::touchInfo(uint64_t out[8]) {
+    out[0] = touchWanted; out[1] = touchCheck; out[2] = touchArm; out[3] = touchArmed;
+    out[4] = touchWoke; out[5] = touchIrqs;
+    out[6] = pin.b ? pin.rd(tocco::kPadCfg0) : 0;
+    out[7] = pin.b ? pin.rd(tocco::kHostOwn) : 0;
+}
+
+// Chiamate da XNU nel thread dell'alimentazione: sonno = driver gia' fermi, prima dell'halt;
+// risveglio = prima che i driver ripartano. Niente ACPI, niente lock, niente allocazioni.
+IOReturn GXFP5130::callPlatformFunction(const OSSymbol *name, bool wait, void *p1, void *p2, void *p3, void *p4) {
+    if (name && name->isEqualTo("IOPlatformSleepAction")) {
+        touchArm = tocco::NotArmed;
+        if (touchWanted && gpioCtl && pin.b) {
+            irqAtArm = touchIrqs;
+            touchArm = tocco::arm(pin);
+            if (touchArm == tocco::Armed) touchArmed++;
+        }
+        return kIOReturnSuccess;
+    }
+    if (name && name->isEqualTo("IOPlatformWakeAction")) {
+        if (touchArm == tocco::Armed && pin.b) {
+            bool t = tocco::collect(pin);
+            if (t || touchIrqs != irqAtArm) touchWoke++;
+        }
+        return kIOReturnSuccess;
+    }
+    return IOService::callPlatformFunction(name, wait, p1, p2, p3, p4);
+}
+
 // ---------------------------------------------------------------- user client
 
 bool GXFP5130Client::initWithTask(task_t owningTask, void *securityID, UInt32 type) {
@@ -251,6 +358,18 @@ IOReturn GXFP5130Client::externalMethod(uint32_t sel, IOExternalMethodArguments 
         if (a->scalarInputCount < 2 || a->scalarOutputCount < 2) { r = kIOReturnBadArgument; break; }
         r = dev->waitIrq((UInt32)a->scalarInput[0], (UInt32)a->scalarInput[1], &a->scalarOutput[0], &a->scalarOutput[1]);
         a->scalarOutputCount = 2;
+        break;
+    case kSelTouchWake: {
+        if (a->scalarInputCount < 1 || a->scalarOutputCount < 1) { r = kIOReturnBadArgument; break; }
+        r = dev->setTouchWake(a->scalarInput[0] != 0, &a->scalarOutput[0]);
+        a->scalarOutputCount = 1;
+        break;
+    }
+    case kSelTouchInfo:
+        if (a->scalarOutputCount < 8) { r = kIOReturnBadArgument; break; }
+        dev->touchInfo(a->scalarOutput);
+        a->scalarOutputCount = 8;
+        r = kIOReturnSuccess;
         break;
     }
     IOLockUnlock(dev->lock);

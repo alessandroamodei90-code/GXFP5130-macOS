@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Sblocco della schermata di blocco con l'impronta (il login all'avvio chiede sempre la password).
+# Sblocco della schermata di blocco con l'impronta. Per la schermata di accesso all'avvio: accesso/accesso.sh.
 #   sudo ./sblocco.sh attiva [--pw]   (--pw: salva di nuovo la password, es. dopo averla cambiata)
 #   sudo ./sblocco.sh disattiva       (toglie agente e password salvata)
 # Richiede installa-sudo.sh gia' eseguito (servizio gxfpd).

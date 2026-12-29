@@ -95,6 +95,9 @@ PAM_EXTERN int pam_sm_authenticate(pam_handle_t *ph, int flags, int argc, const 
 		} else if (!strcmp(line, "NOMATCH")) {
 			rc = PAM_AUTH_ERR;
 			break;
+		} else if (!strcmp(line, "LOCKOUT")) {
+			info(ph, "Impronta sospesa per troppi errori: usa la password. Si riattiva sbloccando lo schermo con la password.");
+			break;
 		} else {
 			break;	/* TIMEOUT, NOTEMPLATE, ERROR */
 		}

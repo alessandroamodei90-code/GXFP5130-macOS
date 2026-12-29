@@ -9,6 +9,8 @@ let user = NSUserName()
 struct Stato {
     var lettore = false, servizio = false, sudo = false, sblocco = false, password = false, accessibilita = true
     var ultima = ""
+    var tocco: String?          // sempre, alimentatore, mai; nil = servizio vecchio o occupato
+    var driverTocco = false, accesso = false, accessoPronto = false, sospesa = false
 
     static func leggi() -> Stato {
         var s = Stato()
@@ -18,6 +20,8 @@ struct Stato {
         let fm = FileManager.default
         s.servizio = fm.fileExists(atPath: "/var/run/gxfpd.sock")
         s.sudo = (try? String(contentsOfFile: "/etc/pam.d/sudo_local", encoding: .utf8))?.contains("pam_gxfp.so") ?? false
+        if s.servizio { s.leggiServizio() }
+        s.accessoPronto = fm.fileExists(atPath: "/Library/LaunchAgents/local.gxfp-login.plist")
         s.sblocco = fm.fileExists(atPath: "/Library/LaunchAgents/local.gxfp-agent.plist")
         s.password = esegui("/usr/bin/security", ["find-generic-password", "-s", "gxfp-unlock", "-a", user,
                                                  "/Library/Keychains/System.keychain"]) == 0
@@ -34,6 +38,22 @@ struct Stato {
         return s
     }
 
+    // "STATO tocco=sempre driver=1 accesso=0 sospesa=0"
+    mutating func leggiServizio() {
+        guard let r = chiediServizio("STATUS\n"), r.hasPrefix("STATO ") else { return }
+        for c in r.split(separator: " ").dropFirst() {
+            let kv = c.split(separator: "=", maxSplits: 1).map(String.init)
+            guard kv.count == 2 else { continue }
+            switch kv[0] {
+            case "tocco": tocco = kv[1]
+            case "driver": driverTocco = kv[1] == "1"
+            case "accesso": accesso = kv[1] == "1"
+            case "sospesa": sospesa = kv[1] == "1"
+            default: break
+            }
+        }
+    }
+
     // "20261221-182644 sblocco utente: punteggio 25" -> "21/12 18:26 · sblocco · punteggio 25"
     static func descrivi(_ r: String) -> String {
         let p = r.split(separator: " ", maxSplits: 1)
@@ -42,9 +62,41 @@ struct Stato {
         let quando = "\(String(t[6...7]))/\(String(t[4...5])) \(String(t[9...10])):\(String(t[11...12]))"
         var cosa = String(p[1])
         cosa = cosa.replacingOccurrences(of: "verify \(user): ", with: "sudo · ")
+        cosa = cosa.replacingOccurrences(of: "accesso \(user): ", with: "accesso · ")
         cosa = cosa.replacingOccurrences(of: "sblocco \(user): ", with: "sblocco · ")
         return "\(quando) · \(cosa)"
     }
+}
+
+/// Una domanda al servizio; nil se non risponde entro mezzo secondo (per esempio sta leggendo un dito).
+func chiediServizio(_ domanda: String) -> String? {
+    let s = socket(AF_UNIX, SOCK_STREAM, 0)
+    guard s >= 0 else { return nil }
+    defer { close(s) }
+    var a = sockaddr_un()
+    a.sun_family = sa_family_t(AF_UNIX)
+    let percorso = Array("/var/run/gxfpd-agent.sock".utf8)
+    withUnsafeMutableBytes(of: &a.sun_path) { $0.copyBytes(from: percorso) }
+    var on: Int32 = 1, t = timeval(tv_sec: 0, tv_usec: 500_000)
+    setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &t, socklen_t(MemoryLayout<timeval>.size))
+    let ok = withUnsafePointer(to: &a) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(s, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+    }
+    guard ok == 0, send(s, domanda, domanda.utf8.count, 0) == domanda.utf8.count else { return nil }
+    var b = [UInt8](repeating: 0, count: 256)
+    let n = recv(s, &b, b.count, 0)
+    return n > 0 ? String(decoding: b[0..<n], as: UTF8.self).trimmingCharacters(in: .newlines) : nil
+}
+
+/// Cambia un'opzione del servizio. L'autorizzazione la chiede macOS: impronta o password. nil = riuscito.
+func cambiaOpzione(_ cosa: String, _ valore: String) -> String? {
+    var err: NSDictionary?
+    let r = NSAppleScript(source: "do shell script \(asStr("'\(gxfpTool)' \(cosa) \(valore)")) with administrator privileges")?
+        .executeAndReturnError(&err)
+    if r != nil { return nil }
+    if (err?[NSAppleScript.errorNumber] as? Int) == -128 { return "annullato" }
+    return (err?[NSAppleScript.errorMessage] as? String) ?? "errore"
 }
 
 @discardableResult
@@ -381,7 +433,14 @@ struct Vista: View {
                     Riga(titolo: "Sblocco schermo", ok: s.sblocco && s.password && s.accessibilita,
                          dettaglio: !s.sblocco ? "spento" : !s.password ? "manca la password"
                             : !s.accessibilita ? "manca il permesso Accessibilità" : "attivo")
+                    if s.sospesa {
+                        Label("Impronta sospesa per troppi errori: blocca lo schermo (⌃⌘Q) e sbloccalo con la password.",
+                              systemImage: "lock.trianglebadge.exclamationmark")
+                            .foregroundStyle(.orange).font(.callout)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
             }.padding(14).glassCard()
+            if let t = s.tocco { opzioni(t) }
             VStack(alignment: .leading, spacing: 8) {
                 Text("Dita registrate").font(.headline)
                 VStack(alignment: .leading, spacing: 8) {
@@ -431,6 +490,39 @@ struct Vista: View {
                 dita = ditaRegistrate()
                 errore = e != nil
                 messaggio = e.map { "Non eliminato: \($0)" } ?? "\(nomeBello(n.id).capitalized) eliminato"
+            }
+        }
+    }
+
+    func opzioni(_ tocco: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Risveglia con il tocco", selection: Binding(get: { tocco }, set: { cambia("tocco", $0) })) {
+                Text("Sempre").tag("sempre")
+                Text("Con l'alimentatore").tag("alimentatore")
+                Text("Mai").tag("mai")
+            }.disabled(!s.driverTocco || lavoro)
+            if !s.driverTocco {
+                Text("Serve il driver 0.2.0 o successivo.").font(.callout).foregroundStyle(.secondary)
+            }
+            if s.accessoPronto {
+                Toggle("Impronta alla schermata di accesso",
+                       isOn: Binding(get: { s.accesso }, set: { cambia("accesso", $0 ? "si" : "no") }))
+                    .toggleStyle(.switch).disabled(!s.password || lavoro)
+            }
+        }.padding(14).frame(maxWidth: .infinity, alignment: .leading).glassCard()
+    }
+
+    func cambia(_ cosa: String, _ valore: String) {
+        guard !lavoro else { return }
+        lavoro = true
+        DispatchQueue.global().async {
+            let e = cambiaOpzione(cosa, valore)
+            let nuovo = Stato.leggi()
+            DispatchQueue.main.async {
+                lavoro = false
+                s = nuovo
+                errore = e != nil
+                messaggio = e == "annullato" ? nil : e.map { "Non cambiato: \($0)" }
             }
         }
     }

@@ -43,7 +43,7 @@
 #define GXT_MAGIC	0x31545847u	/* "GXT1" */
 #define MAX_VIEWS	64
 #define MIN_KEYPOINTS	12
-#define MATCH_THRESHOLD	7		/* da MateBookFP (GXFP51A0); da tarare sul nostro sensore */
+#define MATCH_THRESHOLD	9		/* 28/12/2026: 120 pressioni di dita sbagliate, punteggio massimo 6 */
 #define CAPTURE_TIMEOUT	20000
 
 static int valid_name(const char *n)
@@ -619,9 +619,10 @@ static int cmd_rescore(const char *name)
 /* ======================================================================
  * daemon: gxfpd for pam_gxfp (sudo). One request per connection, root only.
  *   request:  VERIFY <user> <timeout_s>\n
- *   replies:  READY | RETRY | MATCH | NOMATCH | TIMEOUT | NOTEMPLATE | ERROR <why>
+ *   replies:  READY | RETRY | MATCH | NOMATCH | TIMEOUT | NOTEMPLATE | LOCKOUT | ERROR <why>
+ * LOCKOUT: MAX_WRONG unrecognised fingers in a row (lockout_d.c); pam_gxfp then asks the password.
  * Templates of <user>: <user>.gxt and <user>-<finger>.gxt (+ .adapt).
- * The sensor is opened per request and closed after: nothing runs while idle,
+ * The sensor is opened per request, then put to rest and closed: nothing runs while idle,
  * and a missing kext (internal EFI boot) just answers ERROR -> password.
  * ====================================================================== */
 
@@ -642,6 +643,9 @@ static void logf_(const char *fmt, const char *a, int x, int y)
 	fprintf(stderr, fmt, a, x, y);
 	fputc('\n', stderr);
 }
+
+#include "power_d.c"
+#include "lockout_d.c"
 
 static int client_gone(int fd)
 {
@@ -702,7 +706,7 @@ static void handle(int fd)
 	char buf[256] = { 0 }, user[64] = { 0 };
 	struct user_tpl *tp = calloc(MAX_TPL, sizeof(*tp));
 	struct gxfp_tool tool = { 0 };
-	int timeout = 10, nt, presses = 0, matched = 0;
+	int timeout = 10, nt, presses = 0, matched = 0, direct = 0;
 	ssize_t n = read(fd, buf, sizeof(buf) - 1);
 	time_t deadline;
 
@@ -721,7 +725,17 @@ static void handle(int fd)
 		free(tp);
 		return;
 	}
-	if (open_sensor(&tool) < 0) {
+	if (locked_out(user)) {
+		logf_("verify %s: impronta sospesa, serve la password%.0d%.0d", user, 0, 0);
+		say(fd, "LOCKOUT\n");
+		goto out;
+	}
+	if (!sensor_acquire()) {
+		say(fd, "ERROR asleep\n");
+		goto out;
+	}
+	if (sensor_open(&tool, &direct) < 0) {
+		sensor_release(NULL);
 		say(fd, "ERROR sensor\n");
 		goto out;
 	}
@@ -755,17 +769,25 @@ static void handle(int fd)
 		}
 		logf_("verify %s: pressione %d punteggio %d", user, presses, best);
 		matched = best >= MATCH_THRESHOLD;
+		if (matched)
+			wrong_reset(user);
+		else if (f && gx_sift_keypoints(f) >= MIN_KEYPOINTS)
+			wrong_add(user);
 		if (matched && best >= MATCH_THRESHOLD + ADAPT_MARGIN)
 			learn(tp[bt].name, tp[bt].views, tp[bt].n, tp[bt].ne, f);
 		if (f)
 			gx_sift_free(f);
+		if (!matched && locked_out(user)) {
+			say(fd, "LOCKOUT\n");
+			goto close;
+		}
 		say(fd, matched ? "MATCH\n" : "RETRY\n");
 		(void)gxfp_tool_wait_finger(&tool, 0, 2000);
 	}
 	if (!matched)
 		say(fd, presses ? "NOMATCH\n" : "TIMEOUT\n");
 close:
-	gxfp_tool_close(&tool);
+	sensor_release(&tool);
 out:
 	for (int i = 0; i < nt; i++)
 		for (int j = 0; j < tp[i].n; j++)
@@ -801,15 +823,26 @@ static int cmd_daemon(void)
 	umask(old);
 	chmod(GXFPD_SOCK, 0600);
 	chmod(GXFPD_AGENT_SOCK, 0666);	/* client, user and lock state checked in handle_agent */
+	power_start();
 	logf_("gxfpd pronto su %s%.0d%.0d", GXFPD_SOCK, 0, 0);
 	while (!stop_req) {
 		uid_t uid;
 		gid_t gid;
-		struct pollfd pl[2] = { { s, POLLIN, 0 }, { sa, POLLIN, 0 } };
+		struct pollfd pl[3] = { { s, POLLIN, 0 }, { sa, POLLIN, 0 }, { g_nudge[0], POLLIN, 0 } };
 		int c;
 
-		if (poll(pl, 2, -1) <= 0)
+		c = poll(pl, 3, touch_rest_wait());
+		if (c <= 0) {
+			if (c == 0 && touch_rest_wait() == 0)
+				touch_rest_now();
 			continue;
+		}
+		if (pl[2].revents & POLLIN) {
+			char junk[16];
+
+			while (read(g_nudge[0], junk, sizeof(junk)) > 0)
+				;
+		}
 		if (pl[1].revents & POLLIN) {
 			int ca = accept(sa, NULL, NULL);
 			if (ca >= 0) {
@@ -818,6 +851,8 @@ static int cmd_daemon(void)
 			}
 			continue;
 		}
+		if (!(pl[0].revents & POLLIN))
+			continue;
 		c = accept(s, NULL, NULL);
 		if (c < 0)
 			continue;
@@ -845,6 +880,14 @@ int main(int argc, char **argv)
 		write_index();
 		return cmd_daemon();
 	}
+	if (argc == 2 && !strcmp(argv[1], "prova-riposo"))
+		return cmd_rest_test();
+	if (argc == 2 && !strcmp(argv[1], "prova-tocco"))
+		return cmd_touch_test();
+	if (argc == 3 && geteuid() == 0 && (!strcmp(argv[1], "tocco") || !strcmp(argv[1], "accesso")))
+		return cmd_option(argv[1], argv[2]);
+	if (argc == 3 && !strcmp(argv[1], "prova-unico") && valid_name(argv[2]))
+		return cmd_hold_test(argv[2]);
 	if (argc < 3 || !valid_name(argv[2])) {
 		fprintf(stderr, "uso: sudo %s enroll|verify|rescore <nome> [numero] | test <nome> <etichetta> <n>\n", argv[0]);
 		return 2;

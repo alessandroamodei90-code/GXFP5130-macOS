@@ -37,6 +37,12 @@ void gxfp_dev_close(struct gxfp_dev *dev);
 
 int gxfp_dev_poll_readable(struct gxfp_dev *dev, int timeout_ms);
 
+#ifdef __APPLE__
+/* As gxfp_dev_poll_readable, but looks at the doorbell every 25 ms instead of every
+ * 1 ms: for long waits (finger), where the EC keeps the doorbell high until it is read. */
+int gxfp_dev_poll_relaxed(struct gxfp_dev *dev, int timeout_ms);
+#endif
+
 ssize_t gxfp_dev_read_record(struct gxfp_dev *dev,
 				     void *buf,
 				     size_t buf_cap,

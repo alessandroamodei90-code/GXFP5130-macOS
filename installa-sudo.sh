@@ -11,6 +11,9 @@ PLIST=/Library/LaunchDaemons/local.gxfpd.plist
 LINE="auth       sufficient     /usr/local/lib/pam/pam_gxfp.so timeout=10"
 
 if [[ $1 == disinstalla ]]; then
+  # prima le regole di macOS che usano il servizio, poi il servizio
+  if [[ -d /Library/Security/SecurityAgentPlugins/GXFPAuth.bundle ]]; then bash $H/amministratore/amministratore.sh --ripristina; fi
+  [[ -f /Library/LaunchAgents/local.gxfp-login.plist ]] && $H/accesso/accesso.sh disattiva
   [[ -f /etc/pam.d/sudo_local ]] && sed -i '' '/pam_gxfp.so/d' /etc/pam.d/sudo_local
   launchctl bootout system $PLIST 2>/dev/null || true
   [[ -f /Library/LaunchAgents/local.gxfp-agent.plist ]] && $H/sblocco.sh disattiva

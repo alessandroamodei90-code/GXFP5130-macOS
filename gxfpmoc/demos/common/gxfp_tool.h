@@ -20,6 +20,13 @@ int gxfp_tool_open(struct gxfp_tool *tool,
 
 void gxfp_tool_close(struct gxfp_tool *tool);
 
+/* Sensor to its low-power mode (as the Linux driver does on shutdown): no finger detection
+ * until the next open. Call before gxfp_tool_close(). */
+int gxfp_tool_rest(struct gxfp_tool *tool);
+
+/* If set and it returns non-zero, gxfp_tool_wait_finger() stops with -ECANCELED. */
+extern int (*gxfp_tool_cancel)(void);
+
 int gxfp_tool_connect(struct gxfp_tool *tool, int timeout_ms);
 
 int gxfp_tool_set_fpn_enabled(struct gxfp_tool *tool, int enabled);

@@ -269,6 +269,24 @@ int gxfp_dev_poll_readable(struct gxfp_dev *dev, int timeout_ms)
 	return gxfp_take_record(dev, timeout_ms > 0 ? (unsigned int)timeout_ms : 1u);
 }
 
+#define GXFP_RELAXED_STEP_MS	25
+
+int gxfp_dev_poll_relaxed(struct gxfp_dev *dev, int timeout_ms)
+{
+	uint64_t end = now_ns() + (uint64_t)(timeout_ms > 0 ? timeout_ms : 0) * 1000000ULL;
+
+	if (!dev || dev->fd == -1 || !dev->rx_chunk)
+		return -EINVAL;
+
+	for (;;) {
+		int rc = gxfp_take_record(dev, 0);
+
+		if (rc != -EAGAIN || now_ns() >= end)
+			return rc;
+		usleep(GXFP_RELAXED_STEP_MS * 1000);
+	}
+}
+
 ssize_t gxfp_dev_read_record(struct gxfp_dev *dev,
 			     void *buf,
 			     size_t buf_cap,

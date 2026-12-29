@@ -69,8 +69,10 @@ static int tool_store_dark(struct gxfp_tool_impl *t,
 	return 0;
 }
 
-static int tool_poll(struct gxfp_tool_impl *t, int timeout_ms,
-		     uint32_t *out_events)
+int (*gxfp_tool_cancel)(void);
+
+static int tool_poll_mode(struct gxfp_tool_impl *t, int timeout_ms,
+			  uint32_t *out_events, int relaxed)
 {
 	uint32_t events = GXFP_FDT_EVENT_NONE;
 
@@ -84,7 +86,12 @@ static int tool_poll(struct gxfp_tool_impl *t, int timeout_ms,
 		ssize_t n;
 		int r;
 
-		r = gxfp_dev_poll_readable(&t->dev, timeout_ms);
+#ifdef __APPLE__
+		if (relaxed && timeout_ms > 0)
+			r = gxfp_dev_poll_relaxed(&t->dev, timeout_ms);
+		else
+#endif
+			r = gxfp_dev_poll_readable(&t->dev, timeout_ms);
 		if (r == -EAGAIN)
 			return 0;
 		if (r < 0)
@@ -114,6 +121,11 @@ static int tool_poll(struct gxfp_tool_impl *t, int timeout_ms,
 
 		timeout_ms = 0;
 	}
+}
+
+static int tool_poll(struct gxfp_tool_impl *t, int timeout_ms, uint32_t *out_events)
+{
+	return tool_poll_mode(t, timeout_ms, out_events, 0);
 }
 
 static int tool_pull_plain(struct gxfp_tool_impl *t)
@@ -267,6 +279,26 @@ void gxfp_tool_close(struct gxfp_tool *tool)
 	tool->impl = NULL;
 }
 
+int gxfp_tool_rest(struct gxfp_tool *tool)
+{
+	struct gxfp_tool_impl *t;
+	int r;
+
+	if (!tool || !tool->impl)
+		return -EINVAL;
+	t = (struct gxfp_tool_impl *)tool->impl;
+
+	(void)gxfp_dev_flush_rxq(&t->dev);
+	(void)gxfp_cmd_notify_power_state(&t->dev);
+	r = gxfp_cmd_sleep_cleanup(&t->dev);
+	if (r < 0) {
+		(void)gxfp_dev_flush_rxq(&t->dev);
+		r = gxfp_cmd_sleep_cleanup(&t->dev);
+	}
+	t->fdt.mode = GXFP_FDT_MODE_IDLE;
+	return r;
+}
+
 static int tool_rearm_tls(struct gxfp_tool_impl *t)
 {
 	enum gxfp_tls_hs_state state;
@@ -351,12 +383,15 @@ int gxfp_tool_wait_finger(struct gxfp_tool *tool, int present, int timeout_ms)
 		int64_t remain;
 		int wait_ms;
 
+		if (gxfp_tool_cancel && gxfp_tool_cancel())
+			return -ECANCELED;
+
 		remain = deadline ? deadline - gxfp_monotonic_ms() : GXFP_TOOL_POLL_MS;
 		if (remain <= 0)
 			return -ETIMEDOUT;
 		wait_ms = remain < GXFP_TOOL_POLL_MS ? (int)remain : GXFP_TOOL_POLL_MS;
 
-		r = tool_poll(t, wait_ms, &events);
+		r = tool_poll_mode(t, wait_ms, &events, 1);
 		if (r < 0)
 			return r;
 		if (events & wanted)

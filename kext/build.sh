@@ -2,7 +2,7 @@
 # Compila GXFP5130.kext. Serve MacKernelSDK (https://github.com/acidanthera/MacKernelSDK):
 # lo scarica ../scarica-dipendenze.sh in ../terzi, oppure indica la cartella con SDK=...
 set -euo pipefail
-H="$(cd "$(dirname "$0")" && pwd)"; N=GXFP5130; V=0.1.1
+H="$(cd "$(dirname "$0")" && pwd)"; N=GXFP5130; V=0.2.0
 SDK=${SDK:-$H/../terzi/MacKernelSDK}; B="$H/../build"; O="$B/$N.kext/Contents"
 rm -rf "$B/$N.kext" "$B/obj"; mkdir -p "$O/MacOS" "$B/obj"
 F=(-arch x86_64 -O2 -fno-builtin -fno-common -mno-red-zone -fno-stack-protector -fno-asynchronous-unwind-tables -nostdinc
