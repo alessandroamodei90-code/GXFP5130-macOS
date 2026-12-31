@@ -2,6 +2,8 @@
  * GXFP51A0 FAST/BRIEF/RANSAC compatibility wrapper
  *
  * SPDX-License-Identifier: LGPL-2.1-or-later
+ *
+ * Modified for GXFP5130-macOS, 2026-12-21: include path of sigfm.h.
  */
 #pragma once
 

@@ -1,6 +1,7 @@
-// GXFP5130.kext — vedi GXFP5130.hpp.
-// Trasporto ricavato da Void755/gxfp_linux_driver e Metrohan/gxfp5130-linux (GPL-2.0),
-// riscritto per IOKit. Scritture al sensore solo con boot-arg -gxfpwrite.
+// SPDX-License-Identifier: GPL-2.0-only
+// GXFP5130.kext — vedi GXFP5130.hpp. Licenza: kext/LICENSE.
+// Trasporto ricavato dai driver Linux Void755/gxfp_linux_driver (MODULE_LICENSE "GPL") e
+// Metrohan/gxfp5130-linux (GPL-2.0), riscritto per IOKit a dicembre 2026. Scritture al sensore solo con boot-arg -gxfpwrite.
 #include "GXFP5130.hpp"
 #include <IOKit/IOLib.h>
 #include <libkern/OSAtomic.h>

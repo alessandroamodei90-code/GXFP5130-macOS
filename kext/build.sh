@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
 # Compila GXFP5130.kext. Serve MacKernelSDK (https://github.com/acidanthera/MacKernelSDK):
 # lo scarica ../scarica-dipendenze.sh in ../terzi, oppure indica la cartella con SDK=...
 set -euo pipefail

@@ -126,9 +126,11 @@ esatta non è ancora stata usata per un'installazione da zero.
 
 Vedi la tabella nel [README in inglese](README.md#credits-and-licences): gxfpmoc (Void755, MIT), MateBookFP
 (OctoDevStudios, MIT, `LICENSE-MateBookFP`), RidgeKey (labrouss, MIT, `amministratore/LICENZE.txt`), SIGFM / goodix_sift (LGPL-2.1 o successiva, `match/COPYING.LGPL-2.1`),
-gxfp5130-linux di Metrohan (solo come riferimento), mbedTLS (Apache-2.0, scaricato a parte), MacKernelSDK (Acidanthera).
+gxfp5130-linux di Metrohan (GPL-2.0) e gxfp_linux_driver di Void755 (GPL), da cui deriva il trasporto del kext, mbedTLS (Apache-2.0, scaricato a parte),
+MacKernelSDK (Acidanthera, APSL-2.0, scaricato a parte).
 Kext, SSDT, trasporto IOKit, `gxfp_fp`, script e app sono stati scritti per questo portatile con l'aiuto di Claude (Anthropic).
 
-**Licenza:** il codice scritto per questo progetto è MIT ([LICENSE](LICENSE)): usatelo pure come base per altri
-portatili con sensori Goodix dietro la casella dell'EC. Le parti di terzi qui sopra mantengono le loro licenze
-(LGPL per il matcher).
+**Licenza:** il kext (`kext/` e il `GXFP5130.kext` compilato) è **GPL-2.0-only** ([kext/LICENSE](kext/LICENSE)), perché il suo
+trasporto deriva da driver Linux GPL. Il resto del codice scritto per questo progetto è MIT ([LICENSE](LICENSE)): usatelo pure
+come base per altri portatili con sensori Goodix dietro la casella dell'EC. Le parti di terzi qui sopra mantengono le loro
+licenze (LGPL per il matcher). Nelle release 1.0.0 e 1.1.0 il kext era indicato come MIT: era un errore.

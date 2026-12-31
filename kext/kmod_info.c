@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Informazioni del modulo kernel (quello che Xcode genera nei progetti kext).
 #include <mach/mach_types.h>
 #include <mach/kmod.h>

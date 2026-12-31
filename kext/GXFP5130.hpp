@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // GXFP5130.kext — ponte minimale verso il lettore di impronte Goodix GXFP5130
 // (Huawei MateBook D16 2024, MCLF-XX). Nessuna logica del sensore nel kernel:
 // solo la casella postale eSPI (MMIO) e i tre GPIO di handshake, via ACPI.

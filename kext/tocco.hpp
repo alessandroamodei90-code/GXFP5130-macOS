@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0-only
 // Risveglio col tocco: il pin di interrupt del lettore, visto dal controller GPIO.
 // Pad 0x0902000B = GPP_A11, controller GPI0 (INTC1055), community 0, gruppo 2, bit 11.
 // Offset dal BIOS (tabella GPCL) e da VoodooGPIO TigerLake-LP; pin software 64 + 11 = 75.

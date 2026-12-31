@@ -2,6 +2,9 @@
  * GXFP51A0 adaptive54 + FAST/BRIEF/RANSAC wrapper
  *
  * SPDX-License-Identifier: LGPL-2.1-or-later
+ *
+ * Modified for GXFP5130-macOS, 2026-12-21: selectable preprocessing
+ * (none, CLAHE, CLAHE + unsharp) added to the original unsharp mask.
  */
 #include "goodix_sift.h"
 

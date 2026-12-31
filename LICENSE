@@ -21,10 +21,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ---------------------------------------------------------------------------
-Scope: this licence covers the code written for this project (kext/, acpi/,
+Scope: this licence covers the code written for this project (acpi/,
 tools/, app/, windows/, the scripts in this folder, gxfpmoc/src/io/dev_iokit.c,
 gxfpmoc/mac-include/, gxfpmoc/build-mac.sh, match/gxfp_fp.c, match/gxfp_tune.c,
 match/glibshim/, match/build.sh).
+
+The kernel extension is NOT under this licence:
+  kext/                            GPL-2.0-only (kext/LICENSE): its transport is
+                                   derived from GPL Linux drivers
 
 Third-party parts keep their own licences:
   gxfpmoc/                         MIT, Void755 (gxfpmoc/LICENSE)

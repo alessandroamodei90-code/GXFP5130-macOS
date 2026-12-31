@@ -128,12 +128,15 @@ used for an installation from scratch.
 | [MateBookFP](https://github.com/OctoDevStudios/MateBookFP) | OctoDevStudios | MIT (`LICENSE-MateBookFP`) | Architecture (daemon + PAM + agent), `pam_gxfp.c`, `gxfp-agent.c` and `unlock_d.c` are based on theirs |
 | [RidgeKey](https://github.com/labrouss/RidgeKey) | Konstantinos (labrouss) | MIT (`amministratore/LICENZE.txt`) | Structure of the authorization plugin and of the script that installs it |
 | SIGFM / goodix_sift (via MateBookFP, from libfprint) | M. Charette, N. England-Elbro, T. Mangliev, libfprint contributors | LGPL-2.1-or-later (`match/COPYING.LGPL-2.1`) | Matcher (`match/sigfm.c`, `goodix_sift.c`; `sigfm.orig.c` is the unmodified original) |
-| [gxfp5130-linux](https://github.com/Metrohan/gxfp5130-linux) | Metrohan | GPL-2.0 | Reference only (enroll settings, recovery after errors); no code copied |
+| [gxfp5130-linux](https://github.com/Metrohan/gxfp5130-linux) | Metrohan | GPL-2.0 | The kext's transport (mailbox access, handshake pulses and their timings) is derived from it and rewritten for IOKit; also a reference for enroll settings and recovery after errors |
+| [gxfp_linux_driver](https://github.com/Void755/gxfp_linux_driver), now in gxfpmoc | Void755 | GPL (`MODULE_LICENSE("GPL")`) | Same as above: origin of the kext's transport |
 | [mbedTLS](https://github.com/Mbed-TLS/mbedtls) | Arm / Trusted Firmware | Apache-2.0 | TLS-PSK, downloaded by `scarica-dipendenze.sh` |
-| [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) | Acidanthera | BSD-3-Clause | Building the kext |
+| [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) | Acidanthera | APSL-2.0 | Building the kext (downloaded, not included) |
 
 The kext, the SSDT, the IOKit transport, `gxfp_fp`, the scripts and the app were written for this laptop with the help
 of Claude (Anthropic).
 
-**Licence:** the code written for this project is MIT ([LICENSE](LICENSE)): use it as a base for other laptops with
-Goodix sensors behind an EC mailbox. The third-party parts above keep their own licences (LGPL for the matcher).
+**Licence:** the kext (`kext/` and the compiled `GXFP5130.kext`) is **GPL-2.0-only** ([kext/LICENSE](kext/LICENSE)), because its
+transport comes from GPL Linux drivers. The rest of the code written for this project is MIT ([LICENSE](LICENSE)): use it as
+a base for other laptops with Goodix sensors behind an EC mailbox. The third-party parts above keep their own licences (LGPL
+for the matcher). Releases 1.0.0 and 1.1.0 were first published with the kext marked as MIT: that was a mistake.

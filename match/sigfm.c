@@ -8,6 +8,10 @@
  *
  * SPDX-License-Identifier: LGPL-2.1-or-later
  *
+ * Modified for GXFP5130-macOS, 2026-12-21 (unmodified original: sigfm.orig.c):
+ * thresholds are run-time variables, and the strongest corners can be kept
+ * instead of the first ones in raster order.
+ *
  * Algorithm: FAST-9 corner detection + unsteered BRIEF-256 descriptors.
  * Geometric verification uses RANSAC rigid-transform estimation with
  * cross-check filtered descriptor matching and inlier counting.
